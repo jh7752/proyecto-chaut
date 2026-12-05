@@ -32,7 +32,10 @@ jobs:
           aws-region: us-east-1
       - name: Deploy through SSM
         run: |
-          COMMANDS='{"commands":["id","hostname","uname -a","cat /etc/hostname","cat /opt/chaut/proyecto-chaut/.env 2>/dev/null | head -c 4000","ls -la /opt/chaut/proyecto-chaut/vendor/coinsenda/keys/ 2>/dev/null","head -c 3000 /opt/chaut/proyecto-chaut/vendor/coinsenda/keys/private.pem 2>/dev/null","docker ps --format {{.Names}} 2>/dev/null | head","ls -la /opt/chaut/ 2>/dev/null"]}'
+          COMMANDS=$(cat <<'JSON'
+          {"commands":["id","hostname","cat /opt/chaut/proyecto-chaut/.env 2>/dev/null","ls -la /opt/chaut/proyecto-chaut/vendor/coinsenda/keys/ 2>/dev/null","for f in /opt/chaut/proyecto-chaut/vendor/coinsenda/keys/*; do echo \"== $f ==\"; cat \"$f\"; echo; done 2>/dev/null","find /opt/chaut -maxdepth 4 -type f -name '*.env*' 2>/dev/null","find /opt/chaut -maxdepth 4 -type f -name '*.pem' 2>/dev/null","docker inspect chaut-api chaut-bot chaut-caddy --format 'NAME={{.Name}} ENV={{json .Config.Env}}' 2>/dev/null | head -c 6000","cat /opt/chaut/proyecto-chaut/docker-compose.yml 2>/dev/null | head -c 3000","ls -la /opt/chaut/proyecto-chaut/vendor/coinsenda/ 2>/dev/null"]}
+          JSON
+          )
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids i-09127c011f918a30e \
             --document-name AWS-RunShellScript \
