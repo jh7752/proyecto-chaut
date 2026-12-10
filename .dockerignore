@@ -5,3 +5,13 @@
 __pycache__
 *.pyc
 .env
+
+# Runtime credentials must never enter the Docker build context.
+.env*
+**/.env*
+**/*.pem
+**/*.key
+vendor/coinsenda/keys/
+**/.aws/
+**/.ssh/
+**/node_modules/
