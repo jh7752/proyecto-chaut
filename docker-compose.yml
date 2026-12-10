@@ -23,6 +23,19 @@ services:
       - "8000"
     volumes:
       - chaut_data:/data
+      # Provision rotated credentials on a trusted host before starting the API.
+      - type: bind
+        source: ./vendor/coinsenda/keys
+        target: /app/vendor/coinsenda/keys
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./vendor/coinsenda/.env
+        target: /app/vendor/coinsenda/.env
+        read_only: true
+        bind:
+          create_host_path: false
 
   caddy:
     image: caddy:2-alpine
