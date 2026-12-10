@@ -6,6 +6,12 @@ El despliegue automático permanece deshabilitado. El repositorio conserva únic
 
 Las instancias anteriores se conservan en cuarentena para investigación. No reiniciarlas, detenerlas ni reactivar sus contenedores mientras se preserve la RAM por decisión del propietario. Los grupos de seguridad sin reglas bloquean conexiones nuevas; no garantizan cerrar conexiones previamente establecidas.
 
+El 2026-12-10 se añadieron ACL de red con denegación total de entrada y salida en las dos subredes de los hosts comprometidos, para cortar también conexiones ya establecidas. Los roles EC2 anteriores tienen denegada la asunción por EC2 y sus sesiones anteriores fueron revocadas. No retirar estos controles para recuperar el servicio.
+
+Se iniciaron instantáneas EBS privadas de los discos originales: `snap-0a2cb5a5e3dce4a6a` en `us-east-1` y `snap-0dc6b35b494fd6583` en `ap-south-1`. Verificar el estado completado antes de depender de ellas como copia. Conservan el estado sin cifrar de los volúmenes originales; no compartirlas ni arrancarlas. Estas copias son de disco: no constituyen una captura de RAM.
+
+El panel administrativo anterior está configurado en `https://liquidator-ex.com/admin`, con acceso por `/login`. Sus credenciales y el secreto de sesión se consideran comprometidos. El bloqueo de red lo mantiene fuera de servicio; no se ha validado todavía la integridad de usuarios, saldos u operaciones almacenados.
+
 ## Condiciones antes de reactivar
 
 1. Preparar servidores desde una AMI oficial confiable y construir imágenes nuevas desde el código revisado. No reutilizar los sistemas raíz, imágenes Docker, claves SSH ni scripts de arranque de los hosts comprometidos.
