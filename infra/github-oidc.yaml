@@ -38,8 +38,10 @@ Resources:
                 token.actions.githubusercontent.com:sub:
                   - !Sub repo:${GitHubOwner}/${GitHubRepo}:ref:refs/heads/main
                   - !Sub repo:${GitHubOwner}/${GitHubRepo}:environment:dev
+      # Containment: keep deployment denied until credentials and hosts are replaced.
+      # Recovery must use a reviewed policy limited to the required deployment actions.
       ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/AdministratorAccess
+        - arn:aws:iam::aws:policy/AWSDenyAll
 
 Outputs:
   DeployRoleArn:
