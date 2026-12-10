@@ -1,18 +1,28 @@
 # Deploy EC2
 
-Produccion de Chaut corre en EC2 y se despliega desde `main` con GitHub Actions y AWS SSM.
+## Estado de contención
 
-## Recursos activos
+El despliegue automático permanece deshabilitado. El repositorio conserva únicamente el CI original; el rol OIDC de despliegue permanece denegado también en la plantilla de infraestructura.
 
-- API, bot y Caddy: instancia `chaut-dev` (`i-09127c011f918a30e`) en `us-east-1`.
+Las instancias anteriores se conservan en cuarentena para investigación. No reiniciarlas, detenerlas ni reactivar sus contenedores mientras se preserve la RAM por decisión del propietario. Los grupos de seguridad sin reglas bloquean conexiones nuevas; no garantizan cerrar conexiones previamente establecidas.
+
+## Condiciones antes de reactivar
+
+1. Preparar servidores desde una AMI oficial confiable y construir imágenes nuevas desde el código revisado. No reutilizar los sistemas raíz, imágenes Docker, claves SSH ni scripts de arranque de los hosts comprometidos.
+2. Conservar los discos originales. Revisar y migrar únicamente los datos necesarios de la base SQLite del volumen Docker `chaut_data`; comprobar integridad y conciliar órdenes y movimientos con los proveedores.
+3. Configurar valores nuevos para `CHAUT_ADMIN_PASSWORD`, `CHAUT_ADMIN_TOKEN` y `CHAUT_ADMIN_SESSION_SECRET`. Cambiar el secreto de sesión invalida las cookies administrativas anteriores.
+4. Instalar únicamente credenciales de proveedores ya rotadas, con los permisos mínimos y restricciones de IP adecuados. Revisar historiales de retiros, transferencias y direcciones autorizadas antes de volver a operar. Cambiar también cualquier contraseña SETICAP expuesta que siga siendo válida o se haya reutilizado.
+5. Provisionar `vendor/coinsenda/keys/` y `vendor/coinsenda/.env` en el host confiable, con permisos restringidos. Compose los monta en la API como solo lectura y exige que existan; `.dockerignore` excluye estos secretos del contexto de construcción. No copiarlos a imágenes ni al repositorio.
+6. Actualizar `CHAUT_HTX_WORKER_INSTANCE_ID` y `CHAUT_HTX_WORKER_REGION` al worker recuperado. Revisar la IP de salida y las listas permitidas de los proveedores; el ID anterior no es un requisito de compatibilidad.
+7. Validar configuración y funcionamiento en un entorno aislado antes de habilitar el bot. No restaurar `AdministratorAccess`: cualquier despliegue nuevo necesita una política revisada limitada a sus recursos y acciones.
+
+Estas condiciones documentan la recuperación pendiente; no implican que ya se haya desplegado o probado infraestructura nueva.
+
+## Topología anterior, conservada en cuarentena
+
+- API, bot y Caddy: `chaut-dev` (`i-09127c011f918a30e`) en `us-east-1`.
 - Base de datos: SQLite persistente en el volumen Docker `chaut_data`.
 - Worker HTX: `chaut-htx-worker-mumbai` (`i-02a3c86e7d934c601`) en `ap-south-1`.
-- IP de salida del worker: `15.207.32.153`.
+- IP de salida anterior del worker: `15.207.32.153`.
 
-HTX se conecta al worker por su instance ID mediante SSM. El nombre/tag del worker puede cambiar sin afectar la integracion, pero el instance ID y la IP autorizada deben conservarse.
-
-## Flujo
-
-El workflow `.github/workflows/deploy-ec2.yml` asume `chaut-github-deploy-role`, ejecuta el despliegue por SSM y serializa despliegues con `flock`.
-
-El stack serverless inicial (Lambda, API Gateway y DynamoDB) fue retirado el 2026-08-31 después de confirmar que no tenia trafico, datos ni dependencias de produccion.
+El stack serverless inicial (Lambda, API Gateway y DynamoDB) fue retirado el 2026-08-31 tras verificar sus dependencias.
